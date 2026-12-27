@@ -16,8 +16,8 @@ jobs:
       - name: Build app, tests, EXE and installer
         shell: cmd
         run: |
-          call build_windows.bat
-          call build_installer.bat
+          call build_windows.bat || exit /b 1
+          call build_installer.bat || exit /b 1
       - name: Check no model weights were packaged
         shell: pwsh
         run: |
