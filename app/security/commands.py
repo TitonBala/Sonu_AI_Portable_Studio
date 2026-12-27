@@ -45,8 +45,8 @@ _SHELL_SEPARATORS = re.compile(r"&&|\|\||[;\n]|(?<!\|)\|(?!\|)")
 _DESTRUCTIVE = [
     (re.compile(r"\brm\b.*(-[a-zA-Z]*[rfRF][a-zA-Z]*|--force|--recursive)"), "forceful recursive delete"),
     (re.compile(r"\brm\b(?!.*-)"), "delete files"),
-    (re.compile(r"\brmdir\b(/s|/q|\s*/s)"), "recursive directory delete"),
-    (re.compile(r"\bdel\b(/f|/q|/s)"), "forced delete"),
+    (re.compile(r"\brmdir\b.*\s/[sSqQ]\b", re.I), "recursive directory delete"),
+    (re.compile(r"\bdel\b.*\s/[fFqQsS]\b", re.I), "forced delete"),
     (re.compile(r"\bformat\b", re.I), "disk formatting"),
     (re.compile(r"\bdiskpart\b", re.I), "partition editing"),
     (re.compile(r"\bshutdown\b", re.I), "system shutdown"),
@@ -62,8 +62,8 @@ _DESTRUCTIVE = [
     (re.compile(r"\breg\s+(delete|add)\b", re.I), "registry modification"),
     (re.compile(r"\bnetsh\b", re.I), "network configuration"),
     (re.compile(r"\bsc\s+(delete|stop)\b", re.I), "service control"),
-    (re.compile(r"\b pip\s+uninstall\b"), "package uninstall"),
-    (re.compile(r"\bnpm\s+(unpublish| deprecate)\b"), "package registry change"),
+    (re.compile(r"\bpip3?\s+uninstall\b"), "package uninstall"),
+    (re.compile(r"\bnpm\s+(unpublish|deprecate)\b"), "package registry change"),
     (re.compile(r"\bcargo\s+clean\b"), "cargo clean"),
     (re.compile(r"\bRemove-Item\b.*-Recurse"), "recursive PowerShell delete"),
 ]

@@ -39,3 +39,11 @@ def test_zip_safe_extract(tmp_path):
     files = safe_extract_zip(good, tmp_path / "out")
     assert (tmp_path / "out" / "proj" / "main.py").read_text() == "print(1)\n"
     assert len(files) == 1
+
+
+def test_windows_delete_variants_are_high_risk(tmp_path):
+    ws = tmp_path
+    for cmd in ["del /f /q x.txt", "del /s x", "rmdir /s /q build", "rmdir /S dist",
+                "echo ok && del /f /q x", "pip uninstall -y requests", "pip3 uninstall flask"]:
+        assert classify_command(cmd, ws).level == RiskLevel.HIGH, cmd
+    assert classify_command("dir", ws).level == RiskLevel.LOW
