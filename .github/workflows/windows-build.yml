@@ -1,0 +1,29 @@
+name: windows-build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build app, tests, EXE and installer
+        shell: cmd
+        run: |
+          call build_windows.bat
+          call build_installer.bat
+      - name: Check no model weights were packaged
+        shell: pwsh
+        run: |
+          $w = Get-ChildItem -Recurse -Path dist -Include *.gguf,*.safetensors,*.onnx,*.bin -ErrorAction SilentlyContinue
+          if ($w) { Write-Error "weights found"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SonuAI-Installer
+          path: dist/SonuAI-Installer.exe
