@@ -1,23 +1,14 @@
 @echo off
-REM Builds SonuAI-Installer.exe (the file you open to install onto a USB drive).
-REM Run AFTER build_windows.bat has produced dist\SonuAI\SonuAI.exe.
+REM Rebuilds only the installer (run build_windows.bat first).
 setlocal
 cd /d "%~dp0"
-call .venv-build\Scripts\activate.bat || (echo Run build_windows.bat first & goto :fail)
-
-echo [1/3] Packing application payload...
-python scripts\make_payload.py || goto :fail
-
-echo [2/3] Building installer with PyInstaller...
-python -m PyInstaller --noconfirm --clean packaging\Installer.spec || goto :fail
-
-echo [3/3] Verifying installer artifact...
-if not exist dist\SonuAI-Installer.exe goto :fail
+set PY=.venv-build\Scripts\python.exe
+if not exist %PY% (echo Run build_windows.bat first. & exit /b 1)
+%PY% scripts\make_payload.py || goto :fail
+%PY% -m PyInstaller --noconfirm --clean packaging\Installer.spec || goto :fail
+%PY% scripts\verify_build.py installer || goto :fail
 echo INSTALLER OK: dist\SonuAI-Installer.exe
-endlocal
-exit /b 0
-
+endlocal & exit /b 0
 :fail
 echo INSTALLER BUILD FAILED.
-endlocal
-exit /b 1
+endlocal & exit /b 1
