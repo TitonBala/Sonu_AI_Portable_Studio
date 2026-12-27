@@ -42,3 +42,29 @@ def test_valid_model_listed_and_selectable_not_auto_selected(qapp, tmp_path):
     w.table.selectRow(0)
     assert w.start_btn.isEnabled()
     w.close()
+
+
+def test_studio_projects_files_terminal_flow(qapp, tmp_path):
+    import sys
+    from app.ui.studio import CodingStudio
+    from app.workspace.projects import ProjectStore
+    from app.workspace.files import WorkspaceFiles
+    from app.terminal.runner import CommandRunner
+    p = _paths(tmp_path)
+    studio = CodingStudio(p, "test")
+    assert [studio.nav.item(i).text() for i in range(studio.nav.count())] == \
+        ["Projects", "File Explorer", "Terminal", "Settings"]
+    studio.title_edit.setText("Demo")
+    studio.intro_edit.setPlainText("A small demo app")
+    studio._create_project()
+    assert studio.project is not None and studio.project.title == "Demo"
+    ws = studio.project.workspace
+    files = WorkspaceFiles(ws, p.backups / "t")
+    files.create("hello.py", "print('hi')\n")
+    studio._refresh_files()
+    studio._open_file("hello.py")
+    assert "print('hi')" in studio.editor.toPlainText()
+    # terminal runs inside workspace and captures output
+    rec = CommandRunner(ws).run(f'"{sys.executable}" hello.py')
+    assert rec.exit_code == 0 and rec.output == ["hi"]
+    studio.close()
