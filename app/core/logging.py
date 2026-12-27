@@ -20,7 +20,7 @@ _LOGGER_NAME = "sonuai"
 # Deliberately conservative patterns: keys, tokens, passwords in URLs, and
 # bearer headers.  Redaction is one-directional and never throws.
 _REDACT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"(?i)(api[_-]?key|apikey|secret|token|password|passwd|pwd)\s*[:=]\s*[\"']?([^\"'\s,;]{4,})"), r"\1=***REDACTED***"),
+    (re.compile(r"(?i)((?:api[_-]?key|apikey|secret|token|password|passwd|pwd)[\"']?\s*[:=]\s*[\"']?)([^\"'\s,;}]{4,})"), r"\1***REDACTED***"),
     (re.compile(r"(?i)bearer\s+[A-Za-z0-9._\-+/=]{8,}"), "Bearer ***REDACTED***"),
     (re.compile(r"(?i)(sk-[A-Za-z0-9]{16,})"), "***REDACTED***"),
     (re.compile(r"(?i)(ghp_[A-Za-z0-9]{20,})"), "***REDACTED***"),

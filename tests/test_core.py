@@ -38,3 +38,12 @@ def test_redaction():
     text = "token=abcd1234efgh password: hunter22 Bearer abcdefghijkl"
     out = redact_text(text)
     assert "hunter22" not in out and "abcd1234efgh" not in out and "abcdefghijkl" not in out
+
+
+def test_redaction_json_and_plain_forms():
+    samples = ['{"token": "abcd1234efgh"}', "api_key=SUPERSECRET123 ok", "password: hunter22", "PASSWORD='p4ssw0rd!'"]
+    for text in samples:
+        out = redact_text(text)
+        assert "REDACTED" in out
+        for secret in ["abcd1234efgh", "SUPERSECRET123", "hunter22", "p4ssw0rd"]:
+            assert secret not in out

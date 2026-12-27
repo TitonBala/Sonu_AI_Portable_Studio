@@ -98,9 +98,13 @@ class ModelSelectionWindow(QWidget):
         self.start_btn.setObjectName("primary")
         self.start_btn.setEnabled(False)
         self.start_btn.clicked.connect(self._start_model)
+        self.studio_btn = QPushButton("Open Coding Studio without AI")
+        self.studio_btn.setToolTip("Projects, files, terminal and settings work without a model. AI chat and the agent need a loaded model, which is not implemented yet.")
+        self.studio_btn.clicked.connect(self._open_studio)
         buttons.addWidget(self.open_btn)
         buttons.addWidget(self.rescan_btn)
         buttons.addStretch(1)
+        buttons.addWidget(self.studio_btn)
         buttons.addWidget(self.start_btn)
         layout.addLayout(buttons)
 
@@ -164,6 +168,22 @@ class ModelSelectionWindow(QWidget):
             "Loading through llama.cpp is not integrated in this build, so the model was not started. "
             "No other model was substituted.",
         )
+
+    def _open_studio(self) -> None:
+        from app.ui.studio import CodingStudio
+        from app.hardware.detector import HardwareInfo
+
+        summary = ""
+        if self.hardware is not None:
+            gpu = self.hardware.primary_gpu
+            summary = (f"CPU: {self.hardware.cpu.name}\n"
+                       f"RAM: {self.hardware.memory_total / (1024 ** 3):.1f} GB\n"
+                       f"GPU: {gpu.name if gpu else 'unknown'}\n"
+                       f"Vulkan: {'available' if (self.hardware.vulkan and self.hardware.vulkan.available) else 'not available'}\n"
+                       f"Model: none loaded")
+        self.studio = CodingStudio(self.paths, summary)
+        self.studio.resize(1280, 800)
+        self.studio.show()
 
     def open_models_folder(self) -> None:
         folder = str(self.paths.models)

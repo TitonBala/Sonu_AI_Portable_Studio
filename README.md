@@ -7,16 +7,30 @@ Only the foundation layers are implemented and tested so far.
 No model weights are included or downloaded. `Models/` ships empty.
 You supply your own model (for example `Qwen3.5-9B-Q4_K_M.gguf`) and select it manually at startup.
 
-## Implemented and tested
-- Portable path resolution from the executable location (no drive letters).
-- Atomic config writes with corruption recovery (bad file is backed up to `Backups/`).
-- Logging with credential redaction.
-- Workspace path containment, command risk classification, safe ZIP extraction.
-- Pure-Python GGUF v3 metadata reader (exact llama.cpp type and quant tables).
-- Model discovery that marks GGUF compatible only when the architecture is in the llama.cpp table.
-- Hardware detection (CPU, RAM, Vulkan loader, Windows GPU list) and live memory monitoring.
+## Implemented and tested (51 automated tests)
+- Portable paths from the executable location; atomic config with corruption recovery.
+- Logging with credential redaction; diagnostics export (ZIP, secrets redacted).
+- Workspace safety: path containment, command risk classes, safe ZIP extraction.
+- GGUF v3 reader; model discovery (GGUF compatible only when the architecture is listed).
+- Hardware detection (CPU, RAM, Vulkan loader, GPU list) and live memory sampling.
+- Model selection screen with the empty-folder message and manual selection only.
+- Coding Studio (works without an AI model):
+  - Projects: several projects, title, introduction, attachments, ZIP import into `imports/`,
+    workspace folder choice, persistence across restarts, delete = record only.
+  - File explorer: open, edit with syntax highlighting, diff preview before save, backups and rollback,
+    create, delete (with confirmation), search across files.
+  - Terminal: runs in the project workspace, live output, exit codes, cancel (whole process tree),
+    history, approval for medium/high-risk commands, blocked commands never run.
+  - Settings: portable folder locations. Info panel: project, model status, diagnostics.
 
-Run tests: `python -m pytest -q tests`
+Run tests: `QT_QPA_PLATFORM=offscreen python -m pytest -q tests`
+
+## Not yet implemented (honest status)
+- AI chat and model loading (llama.cpp integration, Start Model does not load a model yet).
+- AI coding agent (planning, tool calls, multi-role agents).
+- Test and build runners that the agent drives (the terminal can run any command manually).
+- Windows GPU (RX 580 / Vulkan) verification.
+- Qwen3.5 inference: no model file has been provided, so nothing has been run.
 
 ## Installer
 See `docs/INSTALLER.md`. `build_installer.bat` (or the GitHub Actions workflow) produces `SonuAI-Installer.exe`, which formats a removable drive after typed confirmation and installs the app onto it.
