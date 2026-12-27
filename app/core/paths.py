@@ -123,6 +123,13 @@ class PortablePaths:
         }
 
 
+def bundle_root() -> Path:
+    """Where read-only bundled resources live: PyInstaller's extraction folder, or the repo root."""
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+    return Path(__file__).resolve().parents[2]
+
+
 _DEFAULT: PortablePaths | None = None
 
 

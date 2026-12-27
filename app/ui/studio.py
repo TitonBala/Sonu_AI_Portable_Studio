@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -29,6 +30,8 @@ from app.ui.highlighter import CodeHighlighter, language_for
 from app.version import APP_NAME, VERSION
 from app.workspace.files import WorkspaceFiles
 from app.workspace.projects import ProjectError, ProjectStore
+from app.mcp.registry import MCPRegistry
+from app.mcp.client import MCPError
 
 log = get_logger("studio")
 
@@ -53,10 +56,12 @@ QLabel#heading { font-size:16px; font-weight:600; }
 class Signals(QObject):
     output = Signal(str)
     finished = Signal(int)
+    mcp_status = Signal(object)
+    mcp_done = Signal()
 
 
 class CodingStudio(QWidget):
-    NAV = ["Projects", "File Explorer", "Terminal", "Settings"]
+    NAV = ["Projects", "File Explorer", "Terminal", "MCP Servers", "Settings"]
 
     def __init__(self, paths: PortablePaths, hardware_summary: str = "") -> None:
         super().__init__()
@@ -70,6 +75,9 @@ class CodingStudio(QWidget):
         self.signals = Signals()
         self.signals.output.connect(self._append_terminal)
         self.signals.finished.connect(self._terminal_done)
+        self.signals.mcp_status.connect(self._on_mcp_status)
+        self.signals.mcp_done.connect(self._refresh_mcp_page)
+        self.mcp = MCPRegistry(paths)
         self.setWindowTitle(f"{APP_NAME} {VERSION} — Coding Studio")
         self.setStyleSheet(STUDIO_STYLE)
         self._build()
@@ -92,6 +100,7 @@ class CodingStudio(QWidget):
         self.pages.addWidget(self._projects_page())
         self.pages.addWidget(self._files_page())
         self.pages.addWidget(self._terminal_page())
+        self.pages.addWidget(self._mcp_page())
         self.pages.addWidget(self._settings_page())
 
         left = QWidget()
@@ -197,6 +206,7 @@ class CodingStudio(QWidget):
         self.project = project
         self.files = WorkspaceFiles(project.workspace, self.paths.backups / project.id)
         self.runner = CommandRunner(project.workspace, blocked=_blocked_commands())
+        self._start_mcp_for(project.workspace)
         self.title_edit.setText(project.title)
         self.intro_edit.setPlainText(project.intro)
         self.attach_list.clear()
@@ -573,6 +583,102 @@ class CodingStudio(QWidget):
         self.run_btn.setEnabled(True)
         self.cancel_btn.setEnabled(False)
         self._refresh_files()
+
+    # ------------------------------------------------------------------- MCP
+    def _mcp_page(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        intro = QLabel("Enabled MCP servers start automatically when a project opens. "
+                       "Each row shows the real state. Servers that fail show their actual error.")
+        intro.setObjectName("muted")
+        intro.setWordWrap(True)
+        self.mcp_list = QListWidget()
+        self.mcp_list.itemDoubleClicked.connect(self._show_mcp_details)
+        row = QHBoxLayout()
+        restart = QPushButton("Start enabled servers")
+        restart.clicked.connect(self._restart_mcp)
+        stop = QPushButton("Stop all")
+        stop.clicked.connect(self._stop_mcp)
+        details = QPushButton("Show details / tools")
+        details.clicked.connect(lambda: self._show_mcp_details(self.mcp_list.currentItem()))
+        for b in (restart, stop, details):
+            row.addWidget(b)
+        self.mcp_note = QLabel("")
+        self.mcp_note.setObjectName("muted")
+        self.mcp_note.setWordWrap(True)
+        layout.addWidget(intro)
+        layout.addWidget(self.mcp_list, 1)
+        layout.addLayout(row)
+        layout.addWidget(self.mcp_note)
+        self._refresh_mcp_page()
+        return page
+
+    def _start_mcp_for(self, workspace: str) -> None:
+        self.mcp.set_workspace(workspace)
+        self._refresh_mcp_page()
+        if os.environ.get("SONUAI_DISABLE_MCP_AUTOSTART"):
+            self.mcp_note.setText("MCP auto-start disabled by SONUAI_DISABLE_MCP_AUTOSTART.")
+            return
+
+        def worker() -> None:
+            try:
+                self.mcp.start_enabled(on_status=lambda st: self.signals.mcp_status.emit(st))
+            except Exception as exc:  # never crash the UI because a server misbehaves
+                log.error("MCP start failed: %s", exc)
+            finally:
+                self.signals.mcp_done.emit()
+
+        threading.Thread(target=worker, name="mcp-start", daemon=True).start()
+        self.mcp_note.setText("Starting enabled MCP servers in the background…")
+
+    def _on_mcp_status(self, status) -> None:
+        self._refresh_mcp_page()
+
+    def _refresh_mcp_page(self) -> None:
+        if not hasattr(self, "mcp_list"):
+            return
+        self.mcp_list.clear()
+        for sid, spec in self.mcp.specs.items():
+            st = self.mcp.status.get(sid)
+            state = st.state if st else "stopped"
+            detail = st.detail if st else ""
+            mark = {"running": "●", "failed": "✕", "missing-node": "✕", "missing-env": "!"}.get(state, "○")
+            item = QListWidgetItem(f"{mark} {sid}  [{state}]  {detail}")
+            item.setData(Qt.UserRole, sid)
+            item.setToolTip(spec.description)
+            self.mcp_list.addItem(item)
+        if hasattr(self, "mcp_note") and not self.mcp.workspace:
+            self.mcp_note.setText("Open a project to start workspace servers such as the filesystem server.")
+
+    def _restart_mcp(self) -> None:
+        if not self.project:
+            QMessageBox.information(self, "No project", "Open a project first.")
+            return
+        self._start_mcp_for(self.project.workspace)
+
+    def _stop_mcp(self) -> None:
+        self.mcp.stop_all()
+        self._refresh_mcp_page()
+
+    def _show_mcp_details(self, item) -> None:
+        if item is None:
+            return
+        sid = item.data(Qt.UserRole)
+        spec = self.mcp.specs[sid]
+        st = self.mcp.status.get(sid)
+        tools = ", ".join(st.tools) if st and st.tools else "(none — server not running)"
+        QMessageBox.information(
+            self, f"MCP server: {sid}",
+            f"{spec.description}\n\nState: {st.state if st else 'stopped'}\n{st.detail if st else ''}\n\n"
+            f"Tools: {tools}\n\nLicense: {spec.license or 'not stated'}\n"
+            f"Verification: {spec.verified or 'not verified'}\n\n"
+            f"Config file: {self.mcp.config_file}")
+
+    def closeEvent(self, event) -> None:  # stop child processes when the studio closes
+        try:
+            self.mcp.stop_all()
+        finally:
+            super().closeEvent(event)
 
     # ------------------------------------------------------------- settings
     def _settings_page(self) -> QWidget:

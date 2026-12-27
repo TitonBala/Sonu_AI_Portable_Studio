@@ -53,7 +53,7 @@ def test_studio_projects_files_terminal_flow(qapp, tmp_path):
     p = _paths(tmp_path)
     studio = CodingStudio(p, "test")
     assert [studio.nav.item(i).text() for i in range(studio.nav.count())] == \
-        ["Projects", "File Explorer", "Terminal", "Settings"]
+        ["Projects", "File Explorer", "Terminal", "MCP Servers", "Settings"]
     studio.title_edit.setText("Demo")
     studio.intro_edit.setPlainText("A small demo app")
     studio._create_project()
@@ -67,4 +67,22 @@ def test_studio_projects_files_terminal_flow(qapp, tmp_path):
     # terminal runs inside workspace and captures output
     rec = CommandRunner(ws).run(f'"{sys.executable}" hello.py')
     assert rec.exit_code == 0 and rec.output == ["hi"]
+    studio.close()
+
+
+def test_studio_has_mcp_page_and_auto_start_does_not_block(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv("SONUAI_DISABLE_MCP_AUTOSTART", "1")
+    import time
+    from app.ui.studio import CodingStudio
+    p = _paths(tmp_path)
+    studio = CodingStudio(p, "t")
+    names = [studio.nav.item(i).text() for i in range(studio.nav.count())]
+    assert "MCP Servers" in names
+    studio.title_edit.setText("P")
+    studio._create_project()
+    deadline = time.time() + 3
+    while time.time() < deadline:
+        qapp.processEvents()
+        time.sleep(0.05)
+    assert studio.mcp.workspace == studio.project.workspace
     studio.close()

@@ -11,7 +11,10 @@ a = Analysis(
     [os.path.join(ROOT, "app", "main.py")],
     pathex=[ROOT],
     binaries=[],
-    datas=[],
+    datas=[
+        (os.path.join(ROOT, "packaging", "mcp_servers.default.json"), "packaging"),
+        (os.path.join(ROOT, "app", "skills", "library"), os.path.join("app", "skills", "library")),
+    ],
     hiddenimports=collect_submodules("app"),
     excludes=["tkinter", "matplotlib", "torch", "transformers", "IPython"],
     noarchive=False,

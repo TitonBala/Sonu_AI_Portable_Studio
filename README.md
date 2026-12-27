@@ -25,9 +25,15 @@ You supply your own model (for example `Qwen3.5-9B-Q4_K_M.gguf`) and select it m
 
 Run tests: `QT_QPA_PLATFORM=offscreen python -m pytest -q tests`
 
+## MCP servers and skills
+- MCP client (stdio, JSON-RPC) tested with a test server and with the real Context7 and Filesystem servers.
+- Default free servers: Context7 and Filesystem (on), Playwright (off). See `docs/MCP_AND_SKILLS.md`.
+- Six skills in `app/skills/library/` (safe editing, debugging, testing, code review, build, web stack).
+- Node.js LTS is required on the PC for npx-based servers (not bundled yet).
+
 ## Not yet implemented (honest status)
 - AI chat and model loading (llama.cpp integration, Start Model does not load a model yet).
-- AI coding agent (planning, tool calls, multi-role agents).
+- AI coding agent (planning, tool calls, multi-role agents). The MCP client and skills exist; the agent loop does not.
 - Test and build runners that the agent drives (the terminal can run any command manually).
 - Windows GPU (RX 580 / Vulkan) verification.
 - Qwen3.5 inference: no model file has been provided, so nothing has been run.

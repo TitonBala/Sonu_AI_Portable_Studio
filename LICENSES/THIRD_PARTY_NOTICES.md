@@ -10,3 +10,9 @@ Runtime dependencies (see requirements/base.txt):
 Not bundled in this release:
 - llama.cpp (MIT). Place a Windows llama-server.exe build (with Vulkan) in Runtime/Inference.
 - AI model weights of any kind. Users supply their own files.
+
+## MCP servers (downloaded with npx at runtime, not bundled)
+- @upstash/context7-mcp 4.9.20 — MIT
+- @modelcontextprotocol/server-filesystem 2026.8.31 — license stated as "SEE LICENSE IN LICENSE"; confirm before redistribution
+- @playwright/mcp 0.0.88 — Apache-2.0 (off by default)
+- Node.js LTS — required on the PC, not bundled

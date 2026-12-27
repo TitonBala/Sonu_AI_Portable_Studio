@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "_note": "Servers are started with npx, so Node.js LTS must be installed on the PC. API keys are NEVER stored here; list the env var names in optional_env/required_env and set the variables in Windows.",
+  "servers": {
+    "context7": {
+      "enabled": true,
+      "description": "Current, version-specific library documentation for the agent (2 tools).",
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.9.20"],
+      "optional_env": ["CONTEXT7_API_KEY"],
+      "required_env": [],
+      "license": "MIT",
+      "verified": "Started and listed resolve-library-id and query-docs (Node 20, Linux test run)."
+    },
+    "filesystem": {
+      "enabled": true,
+      "description": "Read/write inside the open project folder only.",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.8.31", "{workspace}"],
+      "optional_env": [],
+      "required_env": [],
+      "license": "Reference server; npm reports 'SEE LICENSE IN LICENSE'. Check the package before redistribution.",
+      "verified": "Started, listed 14 tools, wrote and read a file, and refused a read of /etc/passwd (Node 20, Linux test run)."
+    },
+    "playwright": {
+      "enabled": false,
+      "description": "Drives a real browser to test web pages. Off by default because it downloads browsers on first use.",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.88", "--isolated"],
+      "optional_env": [],
+      "required_env": [],
+      "license": "Apache-2.0",
+      "verified": "NOT verified in this build: browser download was not run."
+    }
+  }
+}
